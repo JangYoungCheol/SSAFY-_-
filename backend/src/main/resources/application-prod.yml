@@ -1,33 +1,67 @@
 spring:
   config:
     activate:
-      on-profile: prod
+      on-profile: local
+
+  threads:
+    virtual:
+      enabled: true
 
   datasource:
-    # .env에 적힌 운영용 변수들을 사용
-    url: jdbc:mysql://${DB_HOST}:3306/${DB_NAME}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    # 로컬 개발용: docker-compose.local.yml 의 db-local 컨테이너 (3307:3306)
+    url: jdbc:mysql://localhost:3307/gguljob_dev?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&allowPublicKeyRetrieval=true&useSSL=false
+    username: gguljob_dev_user
+    password: ggulggule107$8991237!
 
   jpa:
     hibernate:
-      ddl-auto: validate # 운영 서버에서 테이블 변경 절대 금지
-    show-sql: false # 운영 로그에서 SQL 숨김 (보안)
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+        show_sql: true
 
   data:
     redis:
-      host: ${REDIS_HOST}
-      port: ${REDIS_PORT}
+      host: 127.0.0.1
+      port: 6379
 
   neo4j:
-    uri: ${NEO4J_URI}
+    uri: bolt://localhost:7688
     authentication:
-      username: ${NEO4J_USERNAME}
-      password: ${NEO4J_PASSWORD}
+      username: neo4j
+      password: default-neo4j-password-please-change-in-production
 
-# ★ 운영 환경에서 Swagger UI 비활성화 (보안)
-springdoc:
-  swagger-ui:
-    enabled: false
-  api-docs:
-    enabled: false
+  security:
+    oauth2:
+      client:
+        registration:
+          github:
+            client-id: Ov23liOrQaPmu4wEFiKy
+            client-secret: 59ccc8178ad5de81386a447e0bbed13f85af3af0
+
+cdn:
+  url: https://d3qa4pix86o9hq.cloudfront.net
+
+cloud:
+  aws:
+    credentials:
+      access-key: AKIATZKGUZZSGW2BIGNZ
+      secret-key: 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
+    s3:
+      bucket: gguljob-storage-dev
+    region:
+      static: ap-northeast-2
+
+
+# ai:
+#   service:
+#     url: http://localhost:8002
+
+app:
+  frontend:
+    redirect-url: http://localhost:5173/oauth-success
+
+gms:
+  api:
+    key: S14P22E107-4c178811-b7ba-4378-8459-632b4c03d080
