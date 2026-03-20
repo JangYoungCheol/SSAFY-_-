@@ -127,7 +127,7 @@ export const leaveProject = (projectId: number) =>
 /* 팀장 위임 */
 
 export const delegateLeader = (projectId: number, targetUserId: number) =>
-  api.post(`/v1/projects/${projectId}/members/${targetUserId}/delegate`);
+  api.patch(`/v1/projects/${projectId}/members/${targetUserId}/delegate`);
 
 /* 나만의 공간 */
 
