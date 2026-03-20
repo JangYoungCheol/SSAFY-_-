@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { getJobs, toggleBookmark as toggleBookmarkApi, getBookmarkedJobs, getJobFilters } from '../../../api/jobs';
+import { getJobs, toggleBookmark as toggleBookmarkApi, getBookmarkedJobs } from '../../../api/jobs';
 import type { JobItem } from '../../../types/recruitment';
+import { ROLE_LIST, ROLE_DISPLAY_NAMES, SKILLS_BY_CATEGORY, type RoleCode } from '../../../constants/skills';
 
 // ── 타입 ──────────────────────────────────────────────────────────────────────
 type MatchType = 'suitable' | 'average' | 'insufficient';
@@ -24,12 +25,6 @@ interface JobListing {
 
 // ── 상수 ──────────────────────────────────────────────────────────────────────
 const JOBS_PER_PAGE = 5;
-
-const DEFAULT_TECH_STACKS = [
-  '전체', 'React', 'TypeScript', 'Next.js', 'GraphQL',
-  'Spring Boot', 'MySQL', 'Kubernetes', 'Node.js', 'Redis',
-  'Webpack', 'Jest', 'Kafka', 'Storybook', 'MobX', 'Emotion', 'AWS',
-];
 
 const SORT_OPTIONS = ['매칭순', '마감순'];
 
@@ -118,6 +113,71 @@ const FilterPill = ({
     {label}
   </button>
 );
+
+const SkillCategoryFilter = ({
+  activeCategory,
+  activeSkill,
+  onCategoryChange,
+  onSkillChange,
+}: {
+  activeCategory: RoleCode | null;
+  activeSkill: string;
+  onCategoryChange: (category: RoleCode | null) => void;
+  onSkillChange: (skill: string) => void;
+}) => {
+  const subSkills = activeCategory ? (SKILLS_BY_CATEGORY[activeCategory] ?? []) : [];
+
+  return (
+    <div className="flex flex-col gap-2">
+      {/* 카테고리 탭 */}
+      <div className="flex flex-wrap gap-2">
+        <FilterPill
+          label="전체"
+          active={activeCategory === null && activeSkill === '전체'}
+          onClick={() => { onCategoryChange(null); onSkillChange('전체'); }}
+        />
+        {ROLE_LIST.map((role) => (
+          <FilterPill
+            key={role}
+            label={ROLE_DISPLAY_NAMES[role]}
+            active={activeCategory === role}
+            onClick={() => {
+              if (activeCategory === role) {
+                onCategoryChange(null);
+                onSkillChange('전체');
+              } else {
+                onCategoryChange(role);
+                onSkillChange('전체');
+              }
+            }}
+          />
+        ))}
+      </div>
+
+      {/* 하위 기술스택 */}
+      {activeCategory && subSkills.length > 0 && (
+        <>
+          <div className="border-t border-dashed border-[#e0d3b8]" />
+          <div className="flex flex-wrap gap-2">
+            <FilterPill
+              label="전체"
+              active={activeSkill === '전체'}
+              onClick={() => onSkillChange('전체')}
+            />
+            {subSkills.map((skill) => (
+              <FilterPill
+                key={skill}
+                label={skill}
+                active={activeSkill === skill}
+                onClick={() => onSkillChange(skill)}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
 
 const JobCard = ({
   job,
@@ -231,7 +291,8 @@ const Pagination = ({
 // ── 메인 컴포넌트 ─────────────────────────────────────────────────────────────
 const JobListingSection = () => {
   const [searchParams] = useSearchParams();
-  const [activeFilter, setActiveFilter] = useState('전체');
+  const [activeCategory, setActiveCategory] = useState<RoleCode | null>(null);
+  const [activeSkill, setActiveSkill] = useState('전체');
   const [activeSort, setActiveSort] = useState('매칭순');
   const [showBookmarked, setShowBookmarked] = useState(
     searchParams.get('filter') === 'bookmarked'
@@ -239,16 +300,6 @@ const JobListingSection = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<number>>(new Set());
   const [jobs, setJobs] = useState<JobListing[]>([]);
-  const [techStacks, setTechStacks] = useState<string[]>(DEFAULT_TECH_STACKS);
-
-  useEffect(() => {
-    getJobFilters()
-      .then(({ data }) => {
-        if (data.techStacks?.length > 0)
-          setTechStacks(["전체", ...data.techStacks]);
-      })
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     getJobs({ page: currentPage })
@@ -272,10 +323,14 @@ const JobListingSection = () => {
   };
 
   // 필터링 → 정렬 → 페이지네이션
-  const jobsFilteredByStack =
-    activeFilter === '전체'
-      ? jobs
-      : jobs.filter(job => job.techStacks.includes(activeFilter));
+  const jobsFilteredByStack = (() => {
+    if (!activeCategory) return jobs;
+    const categorySkills = SKILLS_BY_CATEGORY[activeCategory] ?? [];
+    if (activeSkill !== '전체') {
+      return jobs.filter(job => job.techStacks.includes(activeSkill));
+    }
+    return jobs.filter(job => job.techStacks.some(t => categorySkills.includes(t)));
+  })();
 
   const finalFilteredJobs = showBookmarked
     ? jobsFilteredByStack.filter(job => bookmarkedIds.has(job.id))
@@ -286,8 +341,13 @@ const JobListingSection = () => {
   const totalPages = Math.max(1, Math.ceil(sorted.length / JOBS_PER_PAGE));
   const pagedJobs = sorted;
 
-  const handleFilterChange = (stack: string) => {
-    setActiveFilter(stack);
+  const handleCategoryChange = (category: RoleCode | null) => {
+    setActiveCategory(category);
+    setCurrentPage(1);
+  };
+
+  const handleSkillChange = (skill: string) => {
+    setActiveSkill(skill);
     setCurrentPage(1);
   };
 
@@ -313,16 +373,12 @@ const JobListingSection = () => {
 
       {/* 기술스택 필터 */}
       <div className="px-[39px] pb-4">
-        <div className="flex flex-wrap gap-2">
-          {techStacks.map(stack => (
-            <FilterPill
-              key={stack}
-              label={stack}
-              active={activeFilter === stack}
-              onClick={() => handleFilterChange(stack)}
-            />
-          ))}
-        </div>
+        <SkillCategoryFilter
+          activeCategory={activeCategory}
+          activeSkill={activeSkill}
+          onCategoryChange={handleCategoryChange}
+          onSkillChange={handleSkillChange}
+        />
       </div>
 
       {/* 정렬 + 북마크 버튼 */}
