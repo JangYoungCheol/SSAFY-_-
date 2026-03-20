@@ -35,6 +35,8 @@ public class AsyncConfig {
         executor.initialize();
         return executor;
     }
+<<<<<<< HEAD
+=======
 
     @Bean(name = "embeddingExecutor")
     public Executor embeddingExecutor() {
@@ -46,4 +48,5 @@ public class AsyncConfig {
         executor.initialize();
         return executor;
     }
+>>>>>>> 6d82336f196d13ec6e2fe5ca6aa6eef1a201367f
 }
