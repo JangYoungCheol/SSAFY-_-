@@ -21,7 +21,17 @@ interface JobListing {
   deadline: string;
   match: MatchType;
   techStacks: string[];
+  jobCategory: string;
 }
+
+// ── 유틸 ──────────────────────────────────────────────────────────────────────
+const formatSalary = (salary: string): string => {
+  const num = Number(salary);
+  if (!Number.isNaN(num) && num > 0) {
+    return `${Math.round(num).toLocaleString('ko-KR')}만원`;
+  }
+  return salary || '회사내규';
+};
 
 // ── 상수 ──────────────────────────────────────────────────────────────────────
 const JOBS_PER_PAGE = 5;
@@ -61,10 +71,11 @@ const mapToJobListing = (item: JobItem): JobListing => ({
   location: item.region,
   experience: item.experience,
   employmentType: item.contractType,
-  salary: item.salary,
+  salary: formatSalary(item.salary),
   deadline: item.deadline ?? '',
   match: item.matchStatus === '적합' ? 'suitable' : item.matchStatus === '보통' ? 'average' : 'insufficient',
   techStacks: item.techStacks ?? [],
+  jobCategory: item.jobCategory ?? '',
 });
 
 
@@ -325,11 +336,15 @@ const JobListingSection = () => {
   // 필터링 → 정렬 → 페이지네이션
   const jobsFilteredByStack = (() => {
     if (!activeCategory) return jobs;
-    const categorySkills = SKILLS_BY_CATEGORY[activeCategory] ?? [];
     if (activeSkill !== '전체') {
       return jobs.filter(job => job.techStacks.includes(activeSkill));
     }
-    return jobs.filter(job => job.techStacks.some(t => categorySkills.includes(t)));
+    // 카테고리 선택 시: jobCategory 일치 또는 해당 카테고리 스킬 보유
+    const categorySkills = SKILLS_BY_CATEGORY[activeCategory] ?? [];
+    return jobs.filter(job =>
+      job.jobCategory === activeCategory ||
+      job.techStacks.some(t => categorySkills.includes(t))
+    );
   })();
 
   const finalFilteredJobs = showBookmarked
