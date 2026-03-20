@@ -11,7 +11,7 @@ import {
   Crown,
 } from "lucide-react";
 import type { TeamDashboard, TeamManagement as TeamManagementData } from "../../../../types/project";
-import { acceptRequest, rejectRequest, getTeamManagement, removeMember, leaveProject, createRecruitment, updateRecruitmentStatus, updateRecruitmentTargetCount } from "../../../../api/projects";
+import { acceptRequest, rejectRequest, getTeamManagement, removeMember, leaveProject, delegateLeader, createRecruitment, updateRecruitmentStatus, updateRecruitmentTargetCount } from "../../../../api/projects";
 import { useAuthStore } from "../../../../stores/authStore";
 import { ROLE_STACKS, ROLE_LIST, getRoleColor, getRoleDisplayName } from "../../../../constants/skills";
 import type { RoleCode } from "../../../../constants/skills";
@@ -156,7 +156,7 @@ const getBadgeStyle = (status: RoleStatus) => {
 
 /* ══════════════════════════════════════
    모집 상태 드롭다운
-   ══════════════════════════════════════ */
+   ════════════════════════════��═════════ */
 const StatusDropdown = ({
   roleId,
   currentStatus,
@@ -1579,14 +1579,20 @@ const TeamManagement = ({
               </button>
               <button
                 onClick={() => {
-                  setLocalMembers((prev) =>
-                    prev.map((m) => ({
-                      ...m,
-                      isLeader: m.id === delegateMemberId,
-                      isMe: m.isMe,
-                    }))
-                  );
-                  setDelegateMemberId(null);
+                  console.log('위임하기 클릭 - projectId:', projectId, 'delegateMemberId:', delegateMemberId, 'parsed:', Number(delegateMemberId));
+                  if (!projectId || !delegateMemberId) return;
+                  delegateLeader(projectId, Number(delegateMemberId))
+                    .then(() => {
+                      setLocalMembers((prev) =>
+                        prev.map((m) => ({
+                          ...m,
+                          isLeader: m.id === delegateMemberId,
+                          isMe: m.isMe,
+                        }))
+                      );
+                      setDelegateMemberId(null);
+                    })
+                    .catch(() => alert('팀장 위임에 실패했습니다. 다시 시도해주세요.'));
                 }}
                 className="flex-1 py-3 rounded-2xl text-white font-semibold text-base transition-colors cursor-pointer"
                 style={{ background: "#F59E0B" }}

@@ -124,6 +124,11 @@ export const removeMember = (projectId: number, memberId: number) =>
 export const leaveProject = (projectId: number) =>
   api.delete(`/v1/projects/${projectId}/members/leave`);
 
+/* 팀장 위임 */
+
+export const delegateLeader = (projectId: number, targetUserId: number) =>
+  api.post(`/v1/projects/${projectId}/members/${targetUserId}/delegate`);
+
 /* 나만의 공간 */
 
 export const getPersonalSpace = (projectId: number) =>
