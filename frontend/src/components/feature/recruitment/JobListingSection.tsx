@@ -72,7 +72,7 @@ const mapJobCategory = (category: string): RoleCode | null => {
 };
 
 // ── 상수 ──────────────────────────────────────────────────────────────────────
-const JOBS_PER_PAGE = 5;
+const BACKEND_PAGE_SIZE = 10;
 
 const SORT_OPTIONS = ['매칭순', '마감순'];
 
@@ -291,51 +291,60 @@ const JobCard = ({
   );
 };
 
+const PAGE_WINDOW = 5;
+
 const Pagination = ({
   current,
-  total,
+  hasNext,
   onChange,
 }: {
   current: number;
-  total: number;
+  hasNext: boolean;
   onChange: (page: number) => void;
-}) => (
-  <div className="flex items-center justify-center gap-2 mt-8 pb-12">
-    <button
-      onClick={() => onChange(current - 1)}
-      disabled={current === 1}
-      className="w-8 h-8 flex items-center justify-center rounded-full text-text-secondary disabled:opacity-40 hover:bg-gray-100 disabled:hover:bg-transparent transition-colors"
-    >
-      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-      </svg>
-    </button>
+}) => {
+  // 현재 페이지 기준으로 표시할 페이지 번호 범위 계산
+  const start = Math.max(1, current - Math.floor(PAGE_WINDOW / 2));
+  const end = hasNext ? start + PAGE_WINDOW - 1 : current;
+  const pages = Array.from({ length: end - start + 1 }, (_, i) => start + i);
 
-    {Array.from({ length: total }, (_, i) => i + 1).map(page => (
+  return (
+    <div className="flex items-center justify-center gap-2 mt-8 pb-12">
       <button
-        key={page}
-        onClick={() => onChange(page)}
-        className={`w-8 h-8 flex items-center justify-center rounded-full text-[14px] font-bold transition-colors ${
-          page === current
-            ? 'bg-primary-hover text-text-primary'
-            : 'text-text-secondary hover:bg-gray-100'
-        }`}
+        onClick={() => onChange(current - 1)}
+        disabled={current === 1}
+        className="w-8 h-8 flex items-center justify-center rounded-full text-text-secondary disabled:opacity-40 hover:bg-gray-100 disabled:hover:bg-transparent transition-colors"
       >
-        {page}
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+        </svg>
       </button>
-    ))}
 
-    <button
-      onClick={() => onChange(current + 1)}
-      disabled={current === total}
-      className="w-8 h-8 flex items-center justify-center rounded-full text-text-secondary disabled:opacity-40 hover:bg-gray-100 disabled:hover:bg-transparent transition-colors"
-    >
-      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-      </svg>
-    </button>
-  </div>
-);
+      {pages.map(page => (
+        <button
+          key={page}
+          onClick={() => onChange(page)}
+          className={`w-8 h-8 flex items-center justify-center rounded-full text-[14px] font-bold transition-colors ${
+            page === current
+              ? 'bg-primary-hover text-text-primary'
+              : 'text-text-secondary hover:bg-gray-100'
+          }`}
+        >
+          {page}
+        </button>
+      ))}
+
+      <button
+        onClick={() => onChange(current + 1)}
+        disabled={!hasNext}
+        className="w-8 h-8 flex items-center justify-center rounded-full text-text-secondary disabled:opacity-40 hover:bg-gray-100 disabled:hover:bg-transparent transition-colors"
+      >
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+  );
+};
 
 // ── 메인 컴포넌트 ─────────────────────────────────────────────────────────────
 const JobListingSection = () => {
@@ -349,10 +358,14 @@ const JobListingSection = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<number>>(new Set());
   const [jobs, setJobs] = useState<JobListing[]>([]);
+  const [hasNextPage, setHasNextPage] = useState(true);
 
   useEffect(() => {
     getJobs({ page: currentPage })
-      .then(({ data }) => setJobs(data.map(mapToJobListing)))
+      .then(({ data }) => {
+        setJobs(data.map(mapToJobListing));
+        setHasNextPage(data.length >= BACKEND_PAGE_SIZE);
+      })
       .catch(() => {});
   }, [currentPage]);
 
@@ -391,9 +404,6 @@ const JobListingSection = () => {
 
   const sorted = sortJobs(finalFilteredJobs, activeSort);
 
-  const totalPages = Math.max(1, Math.ceil(sorted.length / JOBS_PER_PAGE));
-  const pagedJobs = sorted;
-
   const handleCategoryChange = (category: RoleCode | null) => {
     setActiveCategory(category);
     setCurrentPage(1);
@@ -410,7 +420,8 @@ const JobListingSection = () => {
   };
 
   const handlePageChange = (page: number) => {
-    if (page < 1 || page > totalPages) return;
+    if (page < 1) return;
+    if (page > currentPage && !hasNextPage) return;
     setCurrentPage(page);
   };
 
@@ -466,8 +477,8 @@ const JobListingSection = () => {
 
       {/* 공고 카드 목록 */}
       <div className="px-[39px] flex flex-col gap-4 pb-2">
-        {pagedJobs.length > 0 ? (
-          pagedJobs.map(job => (
+        {sorted.length > 0 ? (
+          sorted.map(job => (
             <JobCard
               key={job.id}
               job={job}
@@ -491,7 +502,7 @@ const JobListingSection = () => {
       </div>
 
       {/* 페이지네이션 — 항상 표시 */}
-      <Pagination current={currentPage} total={totalPages} onChange={handlePageChange} />
+      <Pagination current={currentPage} hasNext={hasNextPage} onChange={handlePageChange} />
     </div>
   );
 };
