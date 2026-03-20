@@ -25,12 +25,50 @@ interface JobListing {
 }
 
 // ── 유틸 ──────────────────────────────────────────────────────────────────────
+
+/** 백엔드 techStacks 파싱: `["[\"React\"", "\"Java\"]"]` → `["React", "Java"]` */
+const parseTechStacks = (raw: string[] | undefined): string[] => {
+  if (!raw || raw.length === 0) return [];
+  const joined = raw.join(',');
+  return joined
+    .replace(/[\[\]"]/g, '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+};
+
+/** 연봉 포맷: 숫자 범위에 "만원" 붙이기, 이미 단위 있으면 그대로 */
 const formatSalary = (salary: string): string => {
-  const num = Number(salary);
-  if (!Number.isNaN(num) && num > 0) {
-    return `${Math.round(num).toLocaleString('ko-KR')}만원`;
-  }
-  return salary || '회사내규';
+  if (!salary) return '회사내규';
+  if (/만원|원|억/.test(salary)) return salary;
+  if (/\d/.test(salary)) return `${salary}만원`;
+  return salary;
+};
+
+/** 크롤링 jobCategory(한글) → RoleCode 매핑 */
+const JOB_CATEGORY_MAP: Record<string, RoleCode> = {
+  '백엔드개발자': 'BACKEND',
+  '프론트엔드개발자': 'FRONTEND',
+  '웹개발자': 'FRONTEND',
+  '앱개발자': 'MOBILE',
+  '시스템엔지니어': 'DEVOPS',
+  '네트워크엔지니어': 'DEVOPS',
+  'DBA': 'DATABASE',
+  '데이터엔지니어': 'DATA',
+  '데이터사이언티스트': 'DATA',
+  '보안엔지니어': 'DEVOPS',
+  '소프트웨어개발자': 'BACKEND',
+  '게임개발자': 'MOBILE',
+  'AI/ML엔지니어': 'AI',
+  '클라우드엔지니어': 'DEVOPS',
+  'IT컨설팅': 'PM',
+  'AI/ML연구원': 'AI',
+  'AI서비스개발자': 'AI',
+};
+
+const mapJobCategory = (category: string): RoleCode | null => {
+  if (!category) return null;
+  return JOB_CATEGORY_MAP[category] ?? null;
 };
 
 // ── 상수 ──────────────────────────────────────────────────────────────────────
@@ -74,8 +112,8 @@ const mapToJobListing = (item: JobItem): JobListing => ({
   salary: formatSalary(item.salary),
   deadline: item.deadline ?? '',
   match: item.matchStatus === '적합' ? 'suitable' : item.matchStatus === '보통' ? 'average' : 'insufficient',
-  techStacks: item.techStacks ?? [],
-  jobCategory: item.jobCategory ?? '',
+  techStacks: parseTechStacks(item.techStacks),
+  jobCategory: mapJobCategory(item.jobCategory ?? '') ?? '',
 });
 
 
