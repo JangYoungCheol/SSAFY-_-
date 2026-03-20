@@ -142,26 +142,25 @@ const BookmarkBtn = ({
   </button>
 );
 
-const FilterPill = ({
-  label,
-  active,
-  onClick,
-}: {
-  label: string;
-  active: boolean;
-  onClick: () => void;
-}) => (
-  <button
-    onClick={onClick}
-    className={`h-[33px] px-4 rounded-full text-[13px] transition-colors whitespace-nowrap ${
-      active
-        ? 'bg-primary-hover text-text-primary font-bold border-0'
-        : 'bg-background border-2 border-border text-text-secondary font-medium hover:border-primary-hover'
-    }`}
-  >
-    {label}
-  </button>
-);
+function FilterButton({ text, selected, onClick }: { text: string; selected: boolean; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className={
+        selected
+          ? 'h-[31.5px] px-[16px] rounded-[20px] font-bold text-[#111827] text-[13px] shadow-[0px_2px_8px_0px_rgba(245,200,66,0.3)] whitespace-nowrap transition-all'
+          : 'h-[31.5px] px-[16px] rounded-[20px] font-bold text-[#9ca3af] text-[13px] whitespace-nowrap hover:text-[#111827] transition-all'
+      }
+      style={
+        selected
+          ? { backgroundImage: 'linear-gradient(150.6deg, #F7C948 0%, #F2B705 100%)' }
+          : {}
+      }
+    >
+      {text}
+    </button>
+  );
+}
 
 const SkillCategoryFilter = ({
   activeCategory,
@@ -175,52 +174,63 @@ const SkillCategoryFilter = ({
   onSkillChange: (skill: string) => void;
 }) => {
   const subSkills = activeCategory ? (SKILLS_BY_CATEGORY[activeCategory] ?? []) : [];
+  const activeLabel = activeCategory ? ROLE_DISPLAY_NAMES[activeCategory] : null;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-[8px]">
       {/* 카테고리 탭 */}
-      <div className="flex flex-wrap gap-2">
-        <FilterPill
-          label="전체"
-          active={activeCategory === null && activeSkill === '전체'}
-          onClick={() => { onCategoryChange(null); onSkillChange('전체'); }}
-        />
-        {ROLE_LIST.map((role) => (
-          <FilterPill
-            key={role}
-            label={ROLE_DISPLAY_NAMES[role]}
-            active={activeCategory === role}
-            onClick={() => {
-              if (activeCategory === role) {
-                onCategoryChange(null);
-                onSkillChange('전체');
-              } else {
-                onCategoryChange(role);
-                onSkillChange('전체');
-              }
-            }}
+      <div className="flex items-start min-h-[32px] relative w-full">
+        <span className="font-bold text-[#111827] text-[13px] leading-[31.5px] w-[56px] shrink-0">
+          기술스택
+        </span>
+        <div className="flex items-center ml-[12px] flex-wrap gap-y-[4px]">
+          <FilterButton
+            text="전체"
+            selected={activeCategory === null && activeSkill === '전체'}
+            onClick={() => { onCategoryChange(null); onSkillChange('전체'); }}
           />
-        ))}
+          {ROLE_LIST.map((role) => (
+            <FilterButton
+              key={role}
+              text={ROLE_DISPLAY_NAMES[role]}
+              selected={activeCategory === role}
+              onClick={() => {
+                if (activeCategory === role) {
+                  onCategoryChange(null);
+                  onSkillChange('전체');
+                } else {
+                  onCategoryChange(role);
+                  onSkillChange('전체');
+                }
+              }}
+            />
+          ))}
+        </div>
       </div>
 
-      {/* 하위 기술스택 */}
+      {/* 선택된 카테고리의 스킬 목록 */}
       {activeCategory && subSkills.length > 0 && (
         <>
-          <div className="border-t border-dashed border-[#e0d3b8]" />
-          <div className="flex flex-wrap gap-2">
-            <FilterPill
-              label="전체"
-              active={activeSkill === '전체'}
-              onClick={() => onSkillChange('전체')}
-            />
-            {subSkills.map((skill) => (
-              <FilterPill
-                key={skill}
-                label={skill}
-                active={activeSkill === skill}
-                onClick={() => onSkillChange(skill)}
+          <div className="ml-[68px] border-t border-dashed border-[#e0d3b8]" />
+          <div className="flex items-start min-h-[32px] relative w-full">
+            <span className="font-bold text-[#b8a88a] text-[12px] leading-[31.5px] w-[56px] shrink-0 text-right pr-[4px]">
+              {activeLabel}
+            </span>
+            <div className="flex items-center ml-[12px] flex-wrap gap-y-[4px]">
+              <FilterButton
+                text="전체"
+                selected={activeSkill === '전체'}
+                onClick={() => onSkillChange('전체')}
               />
-            ))}
+              {subSkills.map((skill) => (
+                <FilterButton
+                  key={skill}
+                  text={skill}
+                  selected={activeSkill === skill}
+                  onClick={() => onSkillChange(skill)}
+                />
+              ))}
+            </div>
           </div>
         </>
       )}
@@ -458,44 +468,53 @@ const JobListingSection = () => {
         </h2>
       </div>
 
-      {/* 기술스택 필터 */}
+      {/* 필터 박스 */}
       <div className="px-[39px] pb-4">
-        <SkillCategoryFilter
-          activeCategory={activeCategory}
-          activeSkill={activeSkill}
-          onCategoryChange={handleCategoryChange}
-          onSkillChange={handleSkillChange}
-        />
-      </div>
-
-      {/* 정렬 + 북마크 버튼 */}
-      <div className="flex items-center gap-2 px-[39px] pb-5">
-        <button
-          onClick={() => setShowBookmarked(prev => !prev)}
-          className={`h-[33px] px-4 rounded-full text-[13px] font-bold flex items-center gap-1.5 transition-colors ${
-            showBookmarked
-              ? 'bg-primary-hover text-text-primary border-0'
-              : 'bg-background border-2 border-primary-hover text-text-primary'
-          }`}
-        >
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
-            />
-          </svg>
-          북마크 ({bookmarkedIds.size})
-        </button>
-        {SORT_OPTIONS.map(option => (
-          <FilterPill
-            key={option}
-            label={option}
-            active={activeSort === option}
-            onClick={() => handleSortChange(option)}
+        <div className="bg-[#f7f8fa] border-2 border-[#f2b705] rounded-[18px] shadow-[0px_2px_8px_0px_rgba(0,0,0,0.02)] px-[25px] pt-[20px] pb-[14px] flex flex-col gap-[12px]">
+          <SkillCategoryFilter
+            activeCategory={activeCategory}
+            activeSkill={activeSkill}
+            onCategoryChange={handleCategoryChange}
+            onSkillChange={handleSkillChange}
           />
-        ))}
+
+          <div className="bg-[#f2b705] h-px w-full" />
+
+          {/* 정렬 + 북마크 */}
+          <div className="flex items-start min-h-[32px] relative w-full">
+            <span className="font-bold text-[#111827] text-[13px] leading-[31.5px] w-[56px] shrink-0">
+              정렬
+            </span>
+            <div className="flex items-center ml-[12px] flex-wrap gap-y-[4px]">
+              <button
+                onClick={() => setShowBookmarked(prev => !prev)}
+                className={
+                  showBookmarked
+                    ? 'h-[31.5px] px-[16px] rounded-[20px] font-bold text-[#111827] text-[13px] shadow-[0px_2px_8px_0px_rgba(245,200,66,0.3)] whitespace-nowrap transition-all flex items-center gap-1.5'
+                    : 'h-[31.5px] px-[16px] rounded-[20px] font-bold text-[#9ca3af] text-[13px] whitespace-nowrap hover:text-[#111827] transition-all flex items-center gap-1.5'
+                }
+                style={
+                  showBookmarked
+                    ? { backgroundImage: 'linear-gradient(150.6deg, #F7C948 0%, #F2B705 100%)' }
+                    : {}
+                }
+              >
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                </svg>
+                북마크 ({bookmarkedIds.size})
+              </button>
+              {SORT_OPTIONS.map(option => (
+                <FilterButton
+                  key={option}
+                  text={option}
+                  selected={activeSort === option}
+                  onClick={() => handleSortChange(option)}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* 공고 카드 목록 */}
