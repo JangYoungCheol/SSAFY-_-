@@ -35,4 +35,18 @@ public class AsyncConfig {
         executor.initialize();
         return executor;
     }
+<<<<<<< HEAD
+=======
+
+    @Bean(name = "embeddingExecutor")
+    public Executor embeddingExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(5);
+        executor.setQueueCapacity(100);
+        executor.setThreadNamePrefix("embedding-");
+        executor.initialize();
+        return executor;
+    }
+>>>>>>> 6d82336f196d13ec6e2fe5ca6aa6eef1a201367f
 }
