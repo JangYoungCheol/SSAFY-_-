@@ -64,7 +64,7 @@ const mapToJobListing = (item: JobItem): JobListing => ({
   salary: item.salary,
   deadline: item.deadline ?? '',
   match: item.matchStatus === '적합' ? 'suitable' : item.matchStatus === '보통' ? 'average' : 'insufficient',
-  techStacks: [],
+  techStacks: item.techStacks ?? [],
 });
 
 
